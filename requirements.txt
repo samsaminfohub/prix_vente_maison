@@ -1,6 +1,5 @@
-black
-flake8
-isort
-pip
-python-dotenv
--e .
+pandas
+scikit-learn
+matplotlib
+seaborn
+numpy
