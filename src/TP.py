@@ -24,7 +24,6 @@ import matplotlib.pyplot as plt
 # In[97]:
 
 
-# load dataset 
 csv_path = "train.csv"
 df_train = pd.read_csv(csv_path, sep = ',')  
 
@@ -35,7 +34,6 @@ df_test = pd.read_csv(csv_path, sep = ',')
 # In[98]:
 
 
-# check shape
 print(df_train.shape)
 print(df_test.shape)
 
