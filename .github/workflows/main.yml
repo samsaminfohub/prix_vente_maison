@@ -24,10 +24,4 @@ jobs:
           cat metrics.txt >> report1.md
 
          
-          #cml-send-comment metrics.txt 
-          #cml-send-comment report.md
-          git config --global user.email "mhafod@yahoo.com"
-          git config --global user.name "degenio"
-          git add report.md metrics.txt
-          git commit -m "pousser vers github repository"
-          git push origin HEAD:master
+           
