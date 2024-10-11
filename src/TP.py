@@ -23,15 +23,17 @@ import matplotlib.pyplot as plt
 
 # In[97]:
 
-df_train = os.path.join('data', 'train.csv')
+train_data_path = os.path.join('data', 'train.csv')
+df_train = pd.read_csv(train_data_path, sep = ',')  
 
-df_test = os.path.join('data', 'train.csv')
+
+test_data_path = os.path.join('data', 'test.csv')
+df_test = pd.read_csv(test_data_path, sep = ',')  
+
 
 #csv_path = "data\\train.csv"
-#df_train = pd.read_csv(csv_path, sep = ',')  
 
 #csv_path = "data\\test.csv"
-#df_test = pd.read_csv(csv_path, sep = ',')  
 
 
 # In[98]:
