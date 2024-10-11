@@ -25,10 +25,10 @@ import matplotlib.pyplot as plt
 
 
 # load dataset 
-csv_path = "train.csv"
+csv_path = "data\\train.csv"
 df_train = pd.read_csv(csv_path, sep = ',')  
 
-csv_path = "test.csv"
+csv_path = "data\\test.csv"
 df_test = pd.read_csv(csv_path, sep = ',')  
 
 
