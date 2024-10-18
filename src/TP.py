@@ -5,7 +5,7 @@
 
 # #### Données dans Kaggle  : https://www.kaggle.com/c/house-prices-advanced-regression-techniques
 
-# In[96]:
+# In[59]:
 
 
 # importation des bibliothèques
@@ -21,24 +21,22 @@ import matplotlib.pyplot as plt
 
 # ## 1. Chargement des données
 
-# In[97]:
+# In[60]:
 
+
+# load dataset 
 train_data_path = os.path.join('data', 'train.csv')
 df_train = pd.read_csv(train_data_path, sep = ',')  
 
 
 test_data_path = os.path.join('data', 'test.csv')
-df_test = pd.read_csv(test_data_path, sep = ',')  
+df_test = pd.read_csv(test_data_path, sep = ',') 
 
 
-#csv_path = "data\\train.csv"
-
-#csv_path = "data\\test.csv"
+# In[61]:
 
 
-# In[98]:
-
-
+# check shape
 print(df_train.shape)
 print(df_test.shape)
 
@@ -46,41 +44,41 @@ print(df_test.shape)
 # -L'ensemble de données sur le logement est disponible sur Kaggle sous « House Prices - Advanced Regression Techniques
 #  ». Le fichier « train.csv » contient les données d'entraînement et « test.csv » contient les données de test. Les données d'entraînement contiennent 1460 lignes qui correspondent aux données de 1460 maisons 81 colonnes qui correspondent aux caractéristiques de ces maisons. De même, les données de test contiennent des données 1459 maisons et de leur 80 caractéristiques des maisons.
 
-# In[99]:
+# In[62]:
 
 
 # les 10 premières lignes de données d'entraînement 
 df_train.head(10)
 
 
-# In[100]:
+# In[63]:
 
 
 # les 10 premières lignes de données de test 
 df_test.head(10)
 
 
-# In[101]:
+# In[64]:
 
 
 # les colonnes d'entraînement 
 df_train.columns
 
 
-# In[102]:
+# In[65]:
 
 
 df_train.info()
 
 
-# In[103]:
+# In[66]:
 
 
 # les colonnes de test 
 df_test.columns
 
 
-# In[104]:
+# In[67]:
 
 
 df_test.info()
@@ -88,7 +86,7 @@ df_test.info()
 
 # #### Caractéristique 'SalePrice' à prédire
 
-# In[105]:
+# In[68]:
 
 
 df_train['SalePrice'].describe()
@@ -97,7 +95,7 @@ df_train['SalePrice'].describe()
 # - Le prix de vente moyen d'une maison est de 180 921
 # - Le prix de vente maximum d'une maison est de 755 000 et le minimum de 34 900
 
-# In[106]:
+# In[69]:
 
 
 #correlation matrix
@@ -112,7 +110,7 @@ plt.xlabel("Caractéristiques")
 plt.ylabel("Caractéristiques")
 
 
-# In[ ]:
+# In[70]:
 
 
 print("Valeurs de corrélation")
@@ -122,7 +120,7 @@ corr.sort_values(["SalePrice"], ascending = False, inplace = True)
 print(corr.SalePrice)
 
 
-# In[ ]:
+# In[71]:
 
 
 import warnings
@@ -139,7 +137,7 @@ plt.show()
 
 # ## 2.Traitement des données
 
-# In[107]:
+# In[72]:
 
 
 #on supprimer ID pas nécessaire pour l'entrainement du modèle 
@@ -154,7 +152,7 @@ df_train.shape, df_test.shape
 
 # #### Vérification des valeurs aberrantes
 
-# In[108]:
+# In[73]:
 
 
 sns.set_style('whitegrid')
@@ -177,7 +175,7 @@ scatter_plot('GrLivArea')
 # * On peut observer qu'il existe de grandes valeurs aberrantes qui peuvent avoir un impact négatif important sur la prévision du prix de vente.
 # * Les valeurs aberrantes doivent donc être supprimées
 
-# In[109]:
+# In[74]:
 
 
 #Suppresionn des valeurs aberrantes
@@ -186,7 +184,7 @@ df_train =  df_train.drop( df_train[( df_train['GrLivArea'] > 4000) & ( df_train
 scatter_plot('GrLivArea')
 
 
-# In[110]:
+# In[75]:
 
 
 scatter_plot('TotalBsmtSF')
@@ -194,7 +192,7 @@ scatter_plot('TotalBsmtSF')
 
 # * Il n'y a pas de valeurs aberrantes trop importantes, nous n'avons pas besoin de supprimer de points
 
-# In[111]:
+# In[76]:
 
 
 scatter_plot('EnclosedPorch')
@@ -202,7 +200,7 @@ scatter_plot('EnclosedPorch')
 
 # * Il y a quelques valeurs aberrantes qui devraient être supprimées afin qu'elles n'affectent pas trop nos prévisions
 
-# In[112]:
+# In[77]:
 
 
 #Suppresionn des valeurs aberrantes
@@ -216,7 +214,7 @@ scatter_plot('EnclosedPorch')
 
 # ### Exploration des relations pour les caractéristiques catégorielles
 
-# In[113]:
+# In[78]:
 
 
 # tracer un diagramme en boîte pour une caractéristique catégorielle : OverallQual
@@ -226,7 +224,7 @@ data = pd.concat([df_train['SalePrice'], df_train['OverallQual']], axis=1)
 sns.boxplot(x = df_train['OverallQual'], y="SalePrice", data = data)
 
 
-# In[114]:
+# In[79]:
 
 
 # tracer un diagramme en boîte pour une caractéristique catégorielle : YearBuilt
@@ -239,30 +237,29 @@ plt.xticks(rotation=90,fontsize= 9)
 
 # ### Asymétrie et aplatissement
 
-# In[115]:
+# In[80]:
 
 
-sns.distplot(df_train['SalePrice'])
-
+sns.histplot(df_train['SalePrice'])
 plt.suptitle( "Prix de vente")
 
 print("Skewness: %f" % df_train['SalePrice'].skew())
 print("Kurtosis: %f" % df_train['SalePrice'].kurt())
 
 
-# In[116]:
+# In[81]:
 
 
 df_train['SalePrice'].describe()
 
 
-# In[117]:
+# In[82]:
 
 
 df_train['SalePrice']
 
 
-# In[118]:
+# In[83]:
 
 
 df_train.shape
@@ -270,7 +267,7 @@ df_train.shape
 
 # #### Gestion des données manquantes
 
-# In[119]:
+# In[84]:
 
 
 #fonction permettant de voir les données manquantes dans un dataframe
@@ -287,7 +284,7 @@ def missing_data(df,n):
 missing_data(df_train,20)
 
 
-# In[120]:
+# In[85]:
 
 
 df_train['PoolQC'].unique()
@@ -297,14 +294,14 @@ df_train['PoolQC'].unique()
 # * PoolQC a 99,7 % de données manquantes, ce qui signifie que la plupart des valeurs sont NA : Pas de piscine, c'est-à-dire que la plupart des maisons n'ont pas de piscine
 # * PoolQC, Alley, MiscFeature sera supprimé en raison du grand nombre de valeurs manquantes
 
-# In[121]:
+# In[86]:
 
 
 #données test
 missing_data(df_test,34)
 
 
-# In[122]:
+# In[87]:
 
 
 df_test['Utilities'].unique()
@@ -314,7 +311,7 @@ df_test['Utilities'].unique()
 # * Utilities n'a qu'une seule valeur unique
 # * Utilities sera également supprimé
 
-# In[123]:
+# In[88]:
 
 
 # calculer le nombre total de valeurs nulles dans les données d'entraînement
@@ -326,7 +323,7 @@ null_test = df_test.isnull().sum().sum()
 print(null_test)
 
 
-# In[124]:
+# In[89]:
 
 
 # Enregistrez 'SalePrice'column comme train_label
@@ -337,15 +334,9 @@ df_train = df_train.drop(['SalePrice'], axis=1)
 # df_train contient toutes les colonnes d'entrainement
 
 
-# In[125]:
+# In[90]:
 
 
 # les colonnes d'entraînement 
 df_train.columns
-
-
-# In[ ]:
-
-
-
 
