@@ -20,5 +20,5 @@ jobs:
           pip install -r requirements.txt
           python src/TP.py
           # Write your CML report
-          echo "## Metriques:" >> report1.md
-          cat metrics.txt >> report1.md
+          #echo "## Metriques:" >> report1.md
+          #cat metrics.txt >> report1.md
