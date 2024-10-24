@@ -5,7 +5,7 @@
 
 # #### Données dans Kaggle  : https://www.kaggle.com/c/house-prices-advanced-regression-techniques
 
-# In[59]:
+# In[1]:
 
 
 # importation des bibliothèques
@@ -17,11 +17,27 @@ from math import sqrt
 from pylab import rcParams
 import os
 import matplotlib.pyplot as plt
+import sklearn.linear_model
+from scipy import stats
+from scipy.stats import skew,norm
+from sklearn.linear_model import LinearRegression
+from sklearn import metrics
+from sklearn.pipeline import make_pipeline 
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import Lasso
+from sklearn.preprocessing import RobustScaler
+from sklearn.ensemble import GradientBoostingRegressor
+from sklearn.pipeline import make_pipeline
+from sklearn.model_selection import KFold, cross_val_score, train_test_split
+from sklearn.metrics import mean_squared_error
+from sklearn.base import BaseEstimator, TransformerMixin, RegressorMixin, clone
+from sklearn.preprocessing import MinMaxScaler
+from sklearn.linear_model import RidgeCV
 
 
 # ## 1. Chargement des données
 
-# In[60]:
+# In[2]:
 
 
 # load dataset 
@@ -33,7 +49,7 @@ test_data_path = os.path.join('data', 'test.csv')
 df_test = pd.read_csv(test_data_path, sep = ',') 
 
 
-# In[61]:
+# In[3]:
 
 
 # check shape
@@ -44,41 +60,41 @@ print(df_test.shape)
 # -L'ensemble de données sur le logement est disponible sur Kaggle sous « House Prices - Advanced Regression Techniques
 #  ». Le fichier « train.csv » contient les données d'entraînement et « test.csv » contient les données de test. Les données d'entraînement contiennent 1460 lignes qui correspondent aux données de 1460 maisons 81 colonnes qui correspondent aux caractéristiques de ces maisons. De même, les données de test contiennent des données 1459 maisons et de leur 80 caractéristiques des maisons.
 
-# In[62]:
+# In[4]:
 
 
 # les 10 premières lignes de données d'entraînement 
 df_train.head(10)
 
 
-# In[63]:
+# In[5]:
 
 
 # les 10 premières lignes de données de test 
 df_test.head(10)
 
 
-# In[64]:
+# In[6]:
 
 
 # les colonnes d'entraînement 
 df_train.columns
 
 
-# In[65]:
+# In[7]:
 
 
 df_train.info()
 
 
-# In[66]:
+# In[8]:
 
 
 # les colonnes de test 
 df_test.columns
 
 
-# In[67]:
+# In[9]:
 
 
 df_test.info()
@@ -86,7 +102,7 @@ df_test.info()
 
 # #### Caractéristique 'SalePrice' à prédire
 
-# In[68]:
+# In[10]:
 
 
 df_train['SalePrice'].describe()
@@ -95,7 +111,7 @@ df_train['SalePrice'].describe()
 # - Le prix de vente moyen d'une maison est de 180 921
 # - Le prix de vente maximum d'une maison est de 755 000 et le minimum de 34 900
 
-# In[69]:
+# In[11]:
 
 
 #correlation matrix
@@ -110,7 +126,7 @@ plt.xlabel("Caractéristiques")
 plt.ylabel("Caractéristiques")
 
 
-# In[70]:
+# In[12]:
 
 
 print("Valeurs de corrélation")
@@ -120,7 +136,7 @@ corr.sort_values(["SalePrice"], ascending = False, inplace = True)
 print(corr.SalePrice)
 
 
-# In[71]:
+# In[13]:
 
 
 import warnings
@@ -137,7 +153,7 @@ plt.show()
 
 # ## 2.Traitement des données
 
-# In[72]:
+# In[14]:
 
 
 #on supprimer ID pas nécessaire pour l'entrainement du modèle 
@@ -152,7 +168,7 @@ df_train.shape, df_test.shape
 
 # #### Vérification des valeurs aberrantes
 
-# In[73]:
+# In[15]:
 
 
 sns.set_style('whitegrid')
@@ -175,7 +191,7 @@ scatter_plot('GrLivArea')
 # * On peut observer qu'il existe de grandes valeurs aberrantes qui peuvent avoir un impact négatif important sur la prévision du prix de vente.
 # * Les valeurs aberrantes doivent donc être supprimées
 
-# In[74]:
+# In[16]:
 
 
 #Suppresionn des valeurs aberrantes
@@ -184,7 +200,7 @@ df_train =  df_train.drop( df_train[( df_train['GrLivArea'] > 4000) & ( df_train
 scatter_plot('GrLivArea')
 
 
-# In[75]:
+# In[17]:
 
 
 scatter_plot('TotalBsmtSF')
@@ -192,7 +208,7 @@ scatter_plot('TotalBsmtSF')
 
 # * Il n'y a pas de valeurs aberrantes trop importantes, nous n'avons pas besoin de supprimer de points
 
-# In[76]:
+# In[18]:
 
 
 scatter_plot('EnclosedPorch')
@@ -200,7 +216,7 @@ scatter_plot('EnclosedPorch')
 
 # * Il y a quelques valeurs aberrantes qui devraient être supprimées afin qu'elles n'affectent pas trop nos prévisions
 
-# In[77]:
+# In[19]:
 
 
 #Suppresionn des valeurs aberrantes
@@ -214,7 +230,7 @@ scatter_plot('EnclosedPorch')
 
 # ### Exploration des relations pour les caractéristiques catégorielles
 
-# In[78]:
+# In[20]:
 
 
 # tracer un diagramme en boîte pour une caractéristique catégorielle : OverallQual
@@ -224,7 +240,7 @@ data = pd.concat([df_train['SalePrice'], df_train['OverallQual']], axis=1)
 sns.boxplot(x = df_train['OverallQual'], y="SalePrice", data = data)
 
 
-# In[79]:
+# In[21]:
 
 
 # tracer un diagramme en boîte pour une caractéristique catégorielle : YearBuilt
@@ -237,7 +253,7 @@ plt.xticks(rotation=90,fontsize= 9)
 
 # ### Asymétrie et aplatissement
 
-# In[80]:
+# In[22]:
 
 
 sns.histplot(df_train['SalePrice'])
@@ -247,19 +263,19 @@ print("Skewness: %f" % df_train['SalePrice'].skew())
 print("Kurtosis: %f" % df_train['SalePrice'].kurt())
 
 
-# In[81]:
+# In[23]:
 
 
 df_train['SalePrice'].describe()
 
 
-# In[82]:
+# In[24]:
 
 
 df_train['SalePrice']
 
 
-# In[83]:
+# In[25]:
 
 
 df_train.shape
@@ -267,7 +283,7 @@ df_train.shape
 
 # #### Gestion des données manquantes
 
-# In[84]:
+# In[26]:
 
 
 #fonction permettant de voir les données manquantes dans un dataframe
@@ -284,7 +300,7 @@ def missing_data(df,n):
 missing_data(df_train,20)
 
 
-# In[85]:
+# In[27]:
 
 
 df_train['PoolQC'].unique()
@@ -294,14 +310,14 @@ df_train['PoolQC'].unique()
 # * PoolQC a 99,7 % de données manquantes, ce qui signifie que la plupart des valeurs sont NA : Pas de piscine, c'est-à-dire que la plupart des maisons n'ont pas de piscine
 # * PoolQC, Alley, MiscFeature sera supprimé en raison du grand nombre de valeurs manquantes
 
-# In[86]:
+# In[28]:
 
 
 #données test
 missing_data(df_test,34)
 
 
-# In[87]:
+# In[29]:
 
 
 df_test['Utilities'].unique()
@@ -311,7 +327,7 @@ df_test['Utilities'].unique()
 # * Utilities n'a qu'une seule valeur unique
 # * Utilities sera également supprimé
 
-# In[88]:
+# In[30]:
 
 
 # calculer le nombre total de valeurs nulles dans les données d'entraînement
@@ -323,20 +339,285 @@ null_test = df_test.isnull().sum().sum()
 print(null_test)
 
 
-# In[89]:
+# In[31]:
 
 
-# Enregistrez 'SalePrice'column comme train_label
+# save the 'SalePrice'column as train_label
 train_label = df_train['SalePrice'].reset_index(drop=True)
 
-# Supprimer 'SalePrice' dudf_train 
-df_train = df_train.drop(['SalePrice'], axis=1)
-# df_train contient toutes les colonnes d'entrainement
+# # drop 'SalePrice' column from df_train 
+#df_train = df_train.drop(['SalePrice'], axis=1)
+# # now df_train contains all training features
 
 
-# In[90]:
+# In[32]:
 
 
 # les colonnes d'entraînement 
 df_train.columns
+
+
+# In[33]:
+
+
+all_data = pd.concat((df_train.loc[:, 'MSSubClass': 'SaleCondition'],
+                     df_test.loc[:,'MSSubClass':'SaleCondition']))
+print("taille des données est : {} ".format(all_data.shape))
+all_data_na = (all_data.isnull().sum()/ len(all_data)) * 100
+all_data_na = all_data_na.drop(all_data_na[all_data_na == 0].index).sort_values(ascending = False)
+# [:30]
+missing_data =pd.DataFrame({'Ratio données manquantes':all_data_na})
+missing_data.head(20)
+
+
+# ### saisie des valeurs manquantes
+
+# ###### D'après la description des fonctionnalités fournies, une fonctionnalité qui a NA signifie qu'elle est absente
+
+# In[34]:
+
+
+for col in ('PoolQC','MiscFeature','GarageType','Alley','Fence','FireplaceQu','GarageFinish',
+           'GarageQual','GarageCond','MasVnrType','MSSubClass'):
+    all_data[col] = all_data[col].fillna('None')
+
+
+# In[35]:
+
+
+#Remplacement de la valeur manquante par 0 (puisque pas de garage = pas de voiture dans ce garage)
+for col in ('GarageYrBlt','GarageArea', 'GarageCars'):
+    all_data[col] = all_data[col].fillna(0)
+
+#les valeurs manquantes sont probablement nulles pour aucun sous-sol
+for col in ('BsmtFinSF1','BsmtFinSF2', 'BsmtUnfSF','TotalBsmtSF','BsmtFullBath',
+            'BsmtHalfBath'):
+    all_data[col] = all_data[col].fillna(0)
+
+
+all_data["MasVnrArea"] = all_data["MasVnrArea"].fillna(0)
+
+#pour la caractéristique liée au sous-sol de catégorie inférieure NaN signifie qu'il n'y a pas de sous-sol
+for col in ('BsmtQual', 'BsmtCond','BsmtExposure','BsmtFinType1','BsmtFinType2'):
+    all_data[col] = all_data[col].fillna('None')
+    
+#regrouper par quartier et remplir la valeur manquante avec la façade médiane du lot de tout le quartier
+all_data["LotFrontage"] = all_data.groupby("Neighborhood")["LotFrontage"].transform(
+lambda x: x.fillna(x.median()))
+
+
+# ### Définition des valeurs du mode pour les entrées manquantes
+
+# In[36]:
+
+
+#Classification msZoning : « RL » est commun
+all_data ['MSZoning'] = all_data['MSZoning'].fillna(all_data['MSZoning'].mode()[0])
+
+#functional: NA est typique
+all_data["Functional"] = all_data["Functional"].fillna('Typ')
+
+#Electrical
+all_data['Electrical'] = all_data['Electrical'].fillna(all_data['Electrical'].mode()[0])
+
+#KitchenQual
+all_data['KitchenQual'] =all_data['KitchenQual'].fillna(all_data['KitchenQual'].mode()[0])
+
+#Extrerior1st et Exterior2nd
+all_data ['Exterior1st']= all_data['Exterior1st'].fillna(all_data['Exterior1st'].mode()[0])
+all_data['Exterior2nd']= all_data['Exterior2nd'].fillna(all_data['Exterior2nd'].mode()[0])
+
+#sale type
+all_data['SaleType'] = all_data['SaleType'].fillna(all_data['SaleType'].mode()[0])
+
+
+# In[37]:
+
+
+#suppression de la même valeur « AllPub » pour tous les enregistrements sauf 2NA et 1 « NoSeWa »
+all_data = all_data.drop(['Utilities'], axis=1)
+
+
+# In[38]:
+
+
+#Transformation des caractéristiques numériques requises en caractéristiques catégorielles
+all_data['MSSubClass']= all_data['MSSubClass'].apply(str)
+all_data['OverallCond'] =all_data['OverallCond'].astype(str)
+all_data['YrSold'] = all_data['YrSold'].astype(str)
+all_data['MoSold'] = all_data['MoSold'].astype(str)
+
+
+# In[39]:
+
+
+#Label Encodage de certaines variables catégorielles
+
+from sklearn.preprocessing import LabelEncoder
+cols = ('FireplaceQu', 'BsmtQual', 'BsmtCond', 'GarageQual', 'GarageCond',
+'ExterQual', 'ExterCond','HeatingQC', 'PoolQC', 'KitchenQual', 'BsmtFinType1',
+'BsmtFinType2', 'Functional', 'Fence', 'BsmtExposure', 'GarageFinish', 'LandSlope',
+'LotShape', 'PavedDrive', 'Street', 'Alley', 'CentralAir', 'MSSubClass', 'OverallCond',
+'YrSold', 'MoSold')
+#appliquer LabelEncoder aux fonctions catégorielles
+for c in cols :
+    lbl = LabelEncoder()
+    lbl.fit(list(all_data[c].values))
+    all_data[c] = lbl.transform(list(all_data[c].values))
+
+print('Forme du all_data : {}'.format(all_data.shape))
+
+
+# In[40]:
+
+
+#ajouter la surface totale comme TotalSf = sous-sol + premier étage + deuxième étage
+all_data['TotalSF'] = all_data['TotalBsmtSF'] + all_data['1stFlrSF'] + all_data['2ndFlrSF']
+
+
+# In[41]:
+
+
+#Sauvegarder des caractéristiques numériques (skewed_features)
+numeric_features = all_data.dtypes[all_data.dtypes != "object"].index
+
+skewed_features = all_data[numeric_features].apply(lambda x : skew (x.dropna())).sort_values(ascending=False)
+#compute skewness
+print ("\skew dans les caractéristiques numériques : \n")
+skewness = pd.DataFrame({'Skew' :skewed_features})   
+skewness.head(7)     
+
+
+# ### obtenir des valeurs dummies pour les données catégorielles 
+# 
+
+# In[42]:
+
+
+df_train.fillna(0, inplace=True)
+df_train = pd.get_dummies(df_train)
+df_test = pd.get_dummies(df_test)
+ntrain = df_train.shape[0]
+ntest = df_test.shape[0]
+y_train= df_train.SalePrice.values
+train = pd.DataFrame(all_data[:ntrain])
+test = pd.DataFrame(all_data[ntrain:])
+
+
+# In[43]:
+
+
+train_set, valid_set = train_test_split(df_train,train_size= 0.7, shuffle=False)
+
+X_train = train_set.drop(["SalePrice"], axis=1)  # training features
+y_train = train_set["SalePrice"].copy()             # training label
+
+X_valid = valid_set.drop(["SalePrice"], axis=1)  # testing features
+y_valid = valid_set["SalePrice"].copy()               # testing label
+
+print("X_train shape: {}".format(X_train.shape))
+print("y_train shape: {}".format(y_train.shape))
+print()
+print("X_valid shape: {}".format(X_valid.shape))
+print("y_valid shape: {}".format(y_valid.shape))
+print()
+print("X_test shape: {}".format(df_test.shape))
+
+
+# #### Linear regression Modeling
+# Nous allons implémenter : 
+# 1. Lasso Regression
+# 2. Gradient Boosting Regression 
+
+# In[44]:
+
+
+#validation function
+n_folds = 5
+
+def RMSLE_cv(model):
+    kf = KFold(n_folds, shuffle=True, random_state=42).get_n_splits(df_train.values)
+    rmse= np.sqrt(-cross_val_score(model, df_train.values, y_train, scoring="neg_mean_squared_error",cv = kf))
+    return(rmse)
+
+# calculating cross validation score with scoring set to negative mean absolute error
+def cross_validation(model):
+    
+    scores = np.sqrt(-cross_val_score(model, X_train, y_train, cv = 12, scoring = "neg_mean_squared_error"))
+    mean = np.mean(scores)
+    print("Mean CV score: ",mean)
+
+# function to calculate Root mean square error (RMSE)
+def rmse(y_pred, y_train): 
+    
+    rmse_ = np.sqrt(metrics.mean_squared_error(y_pred,y_train))
+    print("rmse: ", rmse_)
+
+
+# In[45]:
+
+
+#lasso
+lasso = make_pipeline(RobustScaler(), Lasso(alpha = 0.0005, random_state = 1))
+
+#Gradient Boosting Regression
+GBoost = GradientBoostingRegressor(loss='huber', learning_rate=0.05, n_estimators=3000,
+                                   min_samples_split=10, min_samples_leaf=15,max_depth=4,
+                                   random_state=5,max_features='sqrt')
+
+
+# ###### scores des modèles ci-dessus
+
+# In[46]:
+
+
+#Lasso
+#score = RMSLE_cv(lasso)
+#print ("\n score Lasso : {:.4f} ({:.4f})\n".format(score.mean(),score.std()))
+
+#Gradient Boosting Regression
+#score = RMSLE_cv(GBoost)
+#print ("\n score GBoost : {:.4f} ({:.4f})\n".format(score.mean(),score.std()))
+
+
+# ### MODÉLISATION DES DONNÉES
+
+# #### LINEAR REGRESSION MODEL
+
+# In[47]:
+
+
+reg = LinearRegression()
+model_reg = reg.fit(X_train, y_train)
+
+#prédire la valeur du prix de vente sur l'ensemble d'entraînement
+y1_pred = reg.predict(X_train)
+
+#calculer rmse
+rmse(y1_pred,y_train)
+
+
+# #### RIDGE MODEL
+
+# In[48]:
+
+
+# pour trouver la meilleure valeur des alphas de cette liste on utilise RidgeCV
+alphas_ = [ 7e-4, 5e-4, 3e-4, 1e-4, 1e-3, 5e-2, 1e-2, 0.1, 0.3, 1, 3, 5, 10, 15, 18, 20]
+
+ridge = make_pipeline(MinMaxScaler(), RidgeCV(alphas = alphas_, cv = 10))
+cross_validation(ridge)
+#fit
+model_ridge = ridge.fit(X_train, y_train)
+
+#prédire la valeur du prix de vente sur l'ensemble d'entraînement
+y2_pred = ridge.predict(X_train)
+
+#calculer rmse
+rmse(y2_pred,y_train)
+#predict value of sale price on the valid set
+y2_pred_v = ridge.predict(X_valid)
+
+#calculer rmse
+rmse(y2_pred_v, y_valid)
 
