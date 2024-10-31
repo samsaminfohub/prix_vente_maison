@@ -160,8 +160,6 @@ plt.show()
 #on supprimer ID pas nécessaire pour l'entrainement du modèle 
 train_ID = df_train['Id']
 test_ID = df_test['Id']
-display(test_ID)
-
 
 df_train.drop(['Id'], axis=1, inplace=True)
 df_test.drop(['Id'], axis=1, inplace=True)
