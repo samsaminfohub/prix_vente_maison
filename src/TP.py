@@ -5,7 +5,7 @@
 
 # #### Données dans Kaggle  : https://www.kaggle.com/c/house-prices-advanced-regression-techniques
 
-# In[1]:
+# In[105]:
 
 
 # importation des bibliothèques
@@ -26,18 +26,19 @@ from sklearn.pipeline import make_pipeline
 from sklearn.model_selection import train_test_split
 from sklearn.linear_model import Lasso
 from sklearn.preprocessing import RobustScaler
-from sklearn.ensemble import GradientBoostingRegressor
 from sklearn.pipeline import make_pipeline
 from sklearn.model_selection import KFold, cross_val_score, train_test_split
 from sklearn.metrics import mean_squared_error
 from sklearn.base import BaseEstimator, TransformerMixin, RegressorMixin, clone
 from sklearn.preprocessing import MinMaxScaler
 from sklearn.linear_model import RidgeCV
+from sklearn.linear_model import LassoCV
+from sklearn.ensemble import RandomForestRegressor
 
 
 # ## 1. Chargement des données
 
-# In[2]:
+# In[106]:
 
 
 # load dataset 
@@ -49,7 +50,7 @@ test_data_path = os.path.join('data', 'test.csv')
 df_test = pd.read_csv(test_data_path, sep = ',') 
 
 
-# In[3]:
+# In[107]:
 
 
 # check shape
@@ -60,41 +61,41 @@ print(df_test.shape)
 # -L'ensemble de données sur le logement est disponible sur Kaggle sous « House Prices - Advanced Regression Techniques
 #  ». Le fichier « train.csv » contient les données d'entraînement et « test.csv » contient les données de test. Les données d'entraînement contiennent 1460 lignes qui correspondent aux données de 1460 maisons 81 colonnes qui correspondent aux caractéristiques de ces maisons. De même, les données de test contiennent des données 1459 maisons et de leur 80 caractéristiques des maisons.
 
-# In[4]:
+# In[108]:
 
 
 # les 10 premières lignes de données d'entraînement 
 df_train.head(10)
 
 
-# In[5]:
+# In[109]:
 
 
 # les 10 premières lignes de données de test 
 df_test.head(10)
 
 
-# In[6]:
+# In[110]:
 
 
 # les colonnes d'entraînement 
 df_train.columns
 
 
-# In[7]:
+# In[111]:
 
 
 df_train.info()
 
 
-# In[8]:
+# In[112]:
 
 
 # les colonnes de test 
 df_test.columns
 
 
-# In[9]:
+# In[113]:
 
 
 df_test.info()
@@ -102,7 +103,7 @@ df_test.info()
 
 # #### Caractéristique 'SalePrice' à prédire
 
-# In[10]:
+# In[114]:
 
 
 df_train['SalePrice'].describe()
@@ -111,7 +112,7 @@ df_train['SalePrice'].describe()
 # - Le prix de vente moyen d'une maison est de 180 921
 # - Le prix de vente maximum d'une maison est de 755 000 et le minimum de 34 900
 
-# In[11]:
+# In[115]:
 
 
 #correlation matrix
@@ -126,7 +127,7 @@ plt.xlabel("Caractéristiques")
 plt.ylabel("Caractéristiques")
 
 
-# In[12]:
+# In[116]:
 
 
 print("Valeurs de corrélation")
@@ -136,7 +137,7 @@ corr.sort_values(["SalePrice"], ascending = False, inplace = True)
 print(corr.SalePrice)
 
 
-# In[13]:
+# In[117]:
 
 
 import warnings
@@ -153,12 +154,14 @@ plt.show()
 
 # ## 2.Traitement des données
 
-# In[14]:
+# In[118]:
 
 
 #on supprimer ID pas nécessaire pour l'entrainement du modèle 
 train_ID = df_train['Id']
 test_ID = df_test['Id']
+display(test_ID)
+
 
 df_train.drop(['Id'], axis=1, inplace=True)
 df_test.drop(['Id'], axis=1, inplace=True)
@@ -166,9 +169,10 @@ df_test.drop(['Id'], axis=1, inplace=True)
 df_train.shape, df_test.shape
 
 
+
 # #### Vérification des valeurs aberrantes
 
-# In[15]:
+# In[119]:
 
 
 sns.set_style('whitegrid')
@@ -191,7 +195,7 @@ scatter_plot('GrLivArea')
 # * On peut observer qu'il existe de grandes valeurs aberrantes qui peuvent avoir un impact négatif important sur la prévision du prix de vente.
 # * Les valeurs aberrantes doivent donc être supprimées
 
-# In[16]:
+# In[120]:
 
 
 #Suppresionn des valeurs aberrantes
@@ -200,7 +204,7 @@ df_train =  df_train.drop( df_train[( df_train['GrLivArea'] > 4000) & ( df_train
 scatter_plot('GrLivArea')
 
 
-# In[17]:
+# In[121]:
 
 
 scatter_plot('TotalBsmtSF')
@@ -208,7 +212,7 @@ scatter_plot('TotalBsmtSF')
 
 # * Il n'y a pas de valeurs aberrantes trop importantes, nous n'avons pas besoin de supprimer de points
 
-# In[18]:
+# In[122]:
 
 
 scatter_plot('EnclosedPorch')
@@ -216,7 +220,7 @@ scatter_plot('EnclosedPorch')
 
 # * Il y a quelques valeurs aberrantes qui devraient être supprimées afin qu'elles n'affectent pas trop nos prévisions
 
-# In[19]:
+# In[123]:
 
 
 #Suppresionn des valeurs aberrantes
@@ -230,7 +234,7 @@ scatter_plot('EnclosedPorch')
 
 # ### Exploration des relations pour les caractéristiques catégorielles
 
-# In[20]:
+# In[124]:
 
 
 # tracer un diagramme en boîte pour une caractéristique catégorielle : OverallQual
@@ -240,7 +244,7 @@ data = pd.concat([df_train['SalePrice'], df_train['OverallQual']], axis=1)
 sns.boxplot(x = df_train['OverallQual'], y="SalePrice", data = data)
 
 
-# In[21]:
+# In[125]:
 
 
 # tracer un diagramme en boîte pour une caractéristique catégorielle : YearBuilt
@@ -253,7 +257,7 @@ plt.xticks(rotation=90,fontsize= 9)
 
 # ### Asymétrie et aplatissement
 
-# In[22]:
+# In[126]:
 
 
 sns.histplot(df_train['SalePrice'])
@@ -263,19 +267,19 @@ print("Skewness: %f" % df_train['SalePrice'].skew())
 print("Kurtosis: %f" % df_train['SalePrice'].kurt())
 
 
-# In[23]:
+# In[127]:
 
 
 df_train['SalePrice'].describe()
 
 
-# In[24]:
+# In[128]:
 
 
 df_train['SalePrice']
 
 
-# In[25]:
+# In[129]:
 
 
 df_train.shape
@@ -283,7 +287,7 @@ df_train.shape
 
 # #### Gestion des données manquantes
 
-# In[26]:
+# In[130]:
 
 
 #fonction permettant de voir les données manquantes dans un dataframe
@@ -300,7 +304,7 @@ def missing_data(df,n):
 missing_data(df_train,20)
 
 
-# In[27]:
+# In[131]:
 
 
 df_train['PoolQC'].unique()
@@ -310,14 +314,14 @@ df_train['PoolQC'].unique()
 # * PoolQC a 99,7 % de données manquantes, ce qui signifie que la plupart des valeurs sont NA : Pas de piscine, c'est-à-dire que la plupart des maisons n'ont pas de piscine
 # * PoolQC, Alley, MiscFeature sera supprimé en raison du grand nombre de valeurs manquantes
 
-# In[28]:
+# In[132]:
 
 
 #données test
 missing_data(df_test,34)
 
 
-# In[29]:
+# In[133]:
 
 
 df_test['Utilities'].unique()
@@ -327,7 +331,7 @@ df_test['Utilities'].unique()
 # * Utilities n'a qu'une seule valeur unique
 # * Utilities sera également supprimé
 
-# In[30]:
+# In[134]:
 
 
 # calculer le nombre total de valeurs nulles dans les données d'entraînement
@@ -339,7 +343,7 @@ null_test = df_test.isnull().sum().sum()
 print(null_test)
 
 
-# In[31]:
+# In[135]:
 
 
 # save the 'SalePrice'column as train_label
@@ -350,14 +354,14 @@ train_label = df_train['SalePrice'].reset_index(drop=True)
 # # now df_train contains all training features
 
 
-# In[32]:
+# In[136]:
 
 
 # les colonnes d'entraînement 
 df_train.columns
 
 
-# In[33]:
+# In[137]:
 
 
 all_data = pd.concat((df_train.loc[:, 'MSSubClass': 'SaleCondition'],
@@ -374,7 +378,7 @@ missing_data.head(20)
 
 # ###### D'après la description des fonctionnalités fournies, une fonctionnalité qui a NA signifie qu'elle est absente
 
-# In[34]:
+# In[138]:
 
 
 for col in ('PoolQC','MiscFeature','GarageType','Alley','Fence','FireplaceQu','GarageFinish',
@@ -382,7 +386,7 @@ for col in ('PoolQC','MiscFeature','GarageType','Alley','Fence','FireplaceQu','G
     all_data[col] = all_data[col].fillna('None')
 
 
-# In[35]:
+# In[139]:
 
 
 #Remplacement de la valeur manquante par 0 (puisque pas de garage = pas de voiture dans ce garage)
@@ -408,7 +412,7 @@ lambda x: x.fillna(x.median()))
 
 # ### Définition des valeurs du mode pour les entrées manquantes
 
-# In[36]:
+# In[140]:
 
 
 #Classification msZoning : « RL » est commun
@@ -431,14 +435,14 @@ all_data['Exterior2nd']= all_data['Exterior2nd'].fillna(all_data['Exterior2nd'].
 all_data['SaleType'] = all_data['SaleType'].fillna(all_data['SaleType'].mode()[0])
 
 
-# In[37]:
+# In[141]:
 
 
 #suppression de la même valeur « AllPub » pour tous les enregistrements sauf 2NA et 1 « NoSeWa »
 all_data = all_data.drop(['Utilities'], axis=1)
 
 
-# In[38]:
+# In[142]:
 
 
 #Transformation des caractéristiques numériques requises en caractéristiques catégorielles
@@ -448,7 +452,7 @@ all_data['YrSold'] = all_data['YrSold'].astype(str)
 all_data['MoSold'] = all_data['MoSold'].astype(str)
 
 
-# In[39]:
+# In[143]:
 
 
 #Label Encodage de certaines variables catégorielles
@@ -468,14 +472,14 @@ for c in cols :
 print('Forme du all_data : {}'.format(all_data.shape))
 
 
-# In[40]:
+# In[144]:
 
 
 #ajouter la surface totale comme TotalSf = sous-sol + premier étage + deuxième étage
 all_data['TotalSF'] = all_data['TotalBsmtSF'] + all_data['1stFlrSF'] + all_data['2ndFlrSF']
 
 
-# In[41]:
+# In[145]:
 
 
 #Sauvegarder des caractéristiques numériques (skewed_features)
@@ -491,7 +495,7 @@ skewness.head(7)
 # ### obtenir des valeurs dummies pour les données catégorielles 
 # 
 
-# In[42]:
+# In[146]:
 
 
 df_train.fillna(0, inplace=True)
@@ -504,24 +508,26 @@ train = pd.DataFrame(all_data[:ntrain])
 test = pd.DataFrame(all_data[ntrain:])
 
 
-# In[43]:
+# In[147]:
 
 
 train_set, valid_set = train_test_split(df_train,train_size= 0.7, shuffle=False)
 
-X_train = train_set.drop(["SalePrice"], axis=1)  # training features
-y_train = train_set["SalePrice"].copy()             # training label
+X_train = train_set.drop(["SalePrice"], axis=1)  
+y_train = train_set["SalePrice"].copy()           
 
-X_valid = valid_set.drop(["SalePrice"], axis=1)  # testing features
-y_valid = valid_set["SalePrice"].copy()               # testing label
+X_valid = valid_set.drop(["SalePrice"], axis=1) 
+y_valid = valid_set["SalePrice"].copy()
 
-print("X_train shape: {}".format(X_train.shape))
-print("y_train shape: {}".format(y_train.shape))
+print("X_train : {}".format(X_train.shape))
+print("y_train : {}".format(y_train.shape))
 print()
-print("X_valid shape: {}".format(X_valid.shape))
-print("y_valid shape: {}".format(y_valid.shape))
+print("X_valid : {}".format(X_valid.shape))
+print("y_valid : {}".format(y_valid.shape))
 print()
-print("X_test shape: {}".format(df_test.shape))
+print("X_test : {}".format(df_test.shape))
+
+
 
 
 # #### Linear regression Modeling
@@ -529,7 +535,7 @@ print("X_test shape: {}".format(df_test.shape))
 # 1. Lasso Regression
 # 2. Gradient Boosting Regression 
 
-# In[44]:
+# In[148]:
 
 
 #validation function
@@ -545,46 +551,33 @@ def cross_validation(model):
     
     scores = np.sqrt(-cross_val_score(model, X_train, y_train, cv = 12, scoring = "neg_mean_squared_error"))
     mean = np.mean(scores)
-    print("Mean CV score: ",mean)
+    print("Mean Squared error score: ",mean)
 
 # function to calculate Root mean square error (RMSE)
 def rmse(y_pred, y_train): 
     
     rmse_ = np.sqrt(metrics.mean_squared_error(y_pred,y_train))
-    print("rmse: ", rmse_)
+    print("RMSE: ", rmse_)
 
-
-# In[45]:
-
-
-#lasso
-lasso = make_pipeline(RobustScaler(), Lasso(alpha = 0.0005, random_state = 1))
-
-#Gradient Boosting Regression
-GBoost = GradientBoostingRegressor(loss='huber', learning_rate=0.05, n_estimators=3000,
-                                   min_samples_split=10, min_samples_leaf=15,max_depth=4,
-                                   random_state=5,max_features='sqrt')
-
-
-# ###### scores des modèles ci-dessus
-
-# In[46]:
-
-
-#Lasso
-#score = RMSLE_cv(lasso)
-#print ("\n score Lasso : {:.4f} ({:.4f})\n".format(score.mean(),score.std()))
-
-#Gradient Boosting Regression
-#score = RMSLE_cv(GBoost)
-#print ("\n score GBoost : {:.4f} ({:.4f})\n".format(score.mean(),score.std()))
+# function to plot actual vs predicited label
+def actual_vs_pred_plot(y_train,y_pred):
+    
+    fig = plt.figure(figsize=(12,12))
+    fig, ax = plt.subplots()
+    
+    ax.scatter(y_train, y_pred,color = "teal",edgecolor = 'lightblue')
+    ax.plot([y_train.min(),y_train.max()], [y_train.min(), y_train.max()], 'k--',lw=0.2)
+    ax.set_xlabel('Actuel')
+    ax.set_ylabel('Prédit')
+    plt.suptitle("Diagramme de dispersion Actuel vs Prédit",size=14)
+    plt.show()
 
 
 # ### MODÉLISATION DES DONNÉES
 
-# #### LINEAR REGRESSION MODEL
+# #### Modèle Regression linéaire
 
-# In[47]:
+# In[149]:
 
 
 reg = LinearRegression()
@@ -596,17 +589,25 @@ y1_pred = reg.predict(X_train)
 #calculer rmse
 rmse(y1_pred,y_train)
 
+#predict value of sale price on the validation set
+y1_pred_v = reg.predict(X_valid)
 
-# #### RIDGE MODEL
+#caculate root mean square error
+rmse(y1_pred_v, y_valid)
 
-# In[48]:
+#plot
+actual_vs_pred_plot(y_valid,y1_pred_v)
+
+
+# #### Modèle Ridge
+
+# In[150]:
 
 
 # pour trouver la meilleure valeur des alphas de cette liste on utilise RidgeCV
 alphas_ = [ 7e-4, 5e-4, 3e-4, 1e-4, 1e-3, 5e-2, 1e-2, 0.1, 0.3, 1, 3, 5, 10, 15, 18, 20]
 
 ridge = make_pipeline(MinMaxScaler(), RidgeCV(alphas = alphas_, cv = 10))
-cross_validation(ridge)
 #fit
 model_ridge = ridge.fit(X_train, y_train)
 
@@ -620,4 +621,176 @@ y2_pred_v = ridge.predict(X_valid)
 
 #calculer rmse
 rmse(y2_pred_v, y_valid)
+
+#plot
+actual_vs_pred_plot(y_train,y2_pred)
+
+
+# #### Modèle KNN
+
+# In[151]:
+
+
+from sklearn.neighbors import KNeighborsRegressor
+
+# N = 5 #
+neigh = KNeighborsRegressor(n_neighbors = 5,
+                            weights = 'uniform',
+                            algorithm = 'auto',
+                            leaf_size=25)
+neigh.fit(X_train,y_train)
+
+#prédire la valeur du prix de vente sur l'ensemble d'entraînement
+y4_pred = neigh.predict(X_train)
+
+#calculer rmse
+rmse(y4_pred,y_train)
+
+
+# In[152]:
+
+
+# N = 7 #
+neigh1 = KNeighborsRegressor(n_neighbors = 7,
+                             weights = 'uniform',
+                             leaf_size=25)
+neigh1.fit(X_train,y_train)
+
+#prédire la valeur de la qualité sur l'ensemble d'entraînement
+y_pred = neigh1.predict(X_train)
+
+#calculer rmse
+rmse(y_pred,y_train)
+
+
+# In[153]:
+
+
+# N = 9 #
+neigh2 = KNeighborsRegressor(n_neighbors = 9,
+                             weights = 'uniform',
+                             leaf_size=25)
+neigh2.fit(X_train,y_train)
+
+#prédire la valeur de la qualité sur l'ensemble d'entraînement
+y_pred = neigh2.predict(X_train)
+
+#calculer rmse
+rmse(y_pred,y_train)
+
+#prédire la valeur du prix de vente sur l'ensemble d'entraînement
+y4_pred_v = neigh.predict(X_valid)
+
+#calculer rmse
+rmse(y4_pred_v, y_valid)
+
+
+# Remarque : la RMSE augmente lorsque les valeurs de k(nombre deS voisins) augmentent
+
+# In[154]:
+
+
+actual_vs_pred_plot(y_valid,y4_pred_v)
+
+
+# #### Modèle  Decision Tree
+
+# In[155]:
+
+
+from sklearn import tree
+# max_depth = 5
+tree_regr1 = tree.DecisionTreeRegressor(max_depth = 7, min_samples_leaf=5,random_state=42)
+
+# max_depth = 9
+tree_regr2 = tree.DecisionTreeRegressor(max_depth = 9,min_samples_leaf=9,random_state=42)
+
+tree_regr11 = tree_regr1.fit(X_train,y_train)
+tree_regr12 = tree_regr2.fit(X_train,y_train)
+
+#prédire la valeur du prix de vente sur l'ensemble d'entraînement
+y1 = tree_regr1.predict(X_train)
+y2 = tree_regr2.predict(X_train)
+
+#calculer rmse
+rmse(y1,y_train)
+rmse(y2,y_train)
+
+#prédire la valeur du prix de vente sur l'ensemble de validation
+y5_pred_v = tree_regr2.predict(X_valid)
+
+#caculate root mean square error
+rmse(y5_pred_v, y_valid)
+
+
+# In[156]:
+
+
+#plot
+actual_vs_pred_plot(y_valid,y5_pred_v)
+
+
+# #### Modèle Random Forest
+
+# In[ ]:
+
+
+# rforest = RandomForestRegressor(n_estimators=200,max_depth=13,random_state=42)
+# param_grid  = {'n_estimators': [100,150,200,250,300,350,400],
+#                'max_depth': [5,7,9,11,13,15,17], 
+#                'min_samples_leaf': [3,5,7,9,11,13,15]}
+
+# from sklearn.model_selection import GridSearchCV
+# clf = GridSearchCV(rforest, param_grid, cv = 5, n_jobs = -2)
+# clf.fit(X_train,y_train)
+
+# rforest = RandomForestRegressor(n_estimators=5, max_depth=5, min_samples_leaf=3, random_state=42)
+
+
+# In[ ]:
+
+
+# #fit
+# model_rforest = rforest.fit(X_train, y_train)
+
+# #predict value of sale price on the training set
+# y6_pred = rforest.predict(X_train)
+
+# #caculate root mean square error
+# rmse(y6_pred,y_train)
+
+
+# In[159]:
+
+
+# actual_vs_pred_plot(y_valid, y6_pred)
+
+
+# ### PRÉDICTION DES DONNÉES DE TEST
+
+# In[160]:
+
+
+csv_path = "sample_submission.csv"
+df_sub = pd.read_csv(csv_path, sep = ',')  
+df_sub.shape
+df_sub.head()
+
+
+# In[ ]:
+
+
+#prédire la valeur du prix de vente sur l'ensemble d'entraînement
+y_final_pred = reg.predict(X_valid)
+y_final_pred
+
+
+# In[ ]:
+
+
+submit = pd.DataFrame()
+submit['Id'] = test_ID[:437]  # on va prendre 437 lignes du test_ID qui correspond au nombre lignes dans y_final_pred
+submit['SalePrice'] = y_final_pred.round(2)
+
+submit.to_csv('Résultat.csv', index=False, sep=',')
 
