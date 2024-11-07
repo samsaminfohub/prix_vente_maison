@@ -15,6 +15,7 @@ import numpy as np
 import seaborn as sns
 from math import sqrt
 from pylab import rcParams
+import warnings
 import os
 import matplotlib.pyplot as plt
 import sklearn.linear_model
@@ -22,17 +23,17 @@ from scipy import stats
 from scipy.stats import skew,norm
 from sklearn.linear_model import LinearRegression
 from sklearn import metrics
-from sklearn.pipeline import make_pipeline 
-from sklearn.model_selection import train_test_split
 from sklearn.linear_model import Lasso
 from sklearn.preprocessing import RobustScaler
-from sklearn.pipeline import make_pipeline
 from sklearn.model_selection import KFold, cross_val_score, train_test_split
 from sklearn.metrics import mean_squared_error
-from sklearn.base import BaseEstimator, TransformerMixin, RegressorMixin, clone
 from sklearn.preprocessing import MinMaxScaler
 from sklearn.linear_model import RidgeCV
 from sklearn.linear_model import LassoCV
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.model_selection import GridSearchCV
+from sklearn.neighbors import KNeighborsRegressor
+from sklearn import tree
 from sklearn.ensemble import RandomForestRegressor
 
 
@@ -41,10 +42,8 @@ from sklearn.ensemble import RandomForestRegressor
 # In[2]:
 
 
-# load dataset 
 train_data_path = os.path.join('data', 'train.csv')
 df_train = pd.read_csv(train_data_path, sep = ',')  
-
 
 test_data_path = os.path.join('data', 'test.csv')
 df_test = pd.read_csv(test_data_path, sep = ',') 
@@ -53,7 +52,6 @@ df_test = pd.read_csv(test_data_path, sep = ',')
 # In[3]:
 
 
-# check shape
 print(df_train.shape)
 print(df_test.shape)
 
@@ -115,7 +113,7 @@ df_train['SalePrice'].describe()
 # In[11]:
 
 
-#correlation matrix
+#matrice correlation 
 numeric_df = df_train.select_dtypes(include=['number'])
 corr_mat = numeric_df.corr()
 f, ax = plt.subplots(figsize=(12, 9))
@@ -140,7 +138,6 @@ print(corr.SalePrice)
 # In[13]:
 
 
-import warnings
 warnings.filterwarnings("ignore", "use_inf_as_na")
 
 rcParams['figure.figsize'] = 5,5
@@ -178,13 +175,13 @@ edgecolor = 'black'
 
 fig = plt.figure(figsize=(12,12))
 
-#fonction permettant de tracer un nuage de points entre une fonctionnalité et le prix de vente
+#fonction pour diagramme de dispersion entre une fonctionnalité et le prix de vente
 def scatter_plot(a):
     fig, ax = plt.subplots()
     ax.scatter(x = df_train[a], y = df_train['SalePrice'], edgecolor=edgecolor)
     plt.ylabel('SalePrice', fontsize=12)
     plt.xlabel(a, fontsize=12)
-    plt.suptitle("Scatter Plot de "+ a + " et SalePrice")
+    plt.suptitle("Diagramme de dispersion de "+ a + " et SalePrice")
     plt.show()
 
 scatter_plot('GrLivArea')
@@ -288,7 +285,7 @@ df_train.shape
 # In[26]:
 
 
-#fonction permettant de voir les données manquantes dans un dataframe
+#fonction permettant de voir les données manquantes
 def missing_data(df,n):    
     total = df.isnull().sum().sort_values(ascending=False)          
     percentage = (df.isnull().sum() / df.isnull().count()).sort_values(ascending=False)*100 
@@ -308,9 +305,8 @@ missing_data(df_train,20)
 df_train['PoolQC'].unique()
 
 
-# * PoolQC, Alley n'ont que 2 valeurs uniques
 # * PoolQC a 99,7 % de données manquantes, ce qui signifie que la plupart des valeurs sont NA : Pas de piscine, c'est-à-dire que la plupart des maisons n'ont pas de piscine
-# * PoolQC, Alley, MiscFeature sera supprimé en raison du grand nombre de valeurs manquantes
+# * PoolQC, Alley, MiscFeature seront supprimés en raison du grand nombre de valeurs manquantes
 
 # In[28]:
 
@@ -325,7 +321,6 @@ missing_data(df_test,34)
 df_test['Utilities'].unique()
 
 
-# * PoolQC, Alley, MiscFeature seront supprimés en raison d'un grand nombre de valeurs manquantes
 # * Utilities n'a qu'une seule valeur unique
 # * Utilities sera également supprimé
 
@@ -346,10 +341,6 @@ print(null_test)
 
 # save the 'SalePrice'column as train_label
 train_label = df_train['SalePrice'].reset_index(drop=True)
-
-# # drop 'SalePrice' column from df_train 
-#df_train = df_train.drop(['SalePrice'], axis=1)
-# # now df_train contains all training features
 
 
 # In[32]:
@@ -408,7 +399,7 @@ all_data["LotFrontage"] = all_data.groupby("Neighborhood")["LotFrontage"].transf
 lambda x: x.fillna(x.median()))
 
 
-# ### Définition des valeurs du mode pour les entrées manquantes
+# ### Définition des valeurs pour les entrées manquantes
 
 # In[36]:
 
@@ -429,14 +420,14 @@ all_data['KitchenQual'] =all_data['KitchenQual'].fillna(all_data['KitchenQual'].
 all_data ['Exterior1st']= all_data['Exterior1st'].fillna(all_data['Exterior1st'].mode()[0])
 all_data['Exterior2nd']= all_data['Exterior2nd'].fillna(all_data['Exterior2nd'].mode()[0])
 
-#sale type
+#SaleType
 all_data['SaleType'] = all_data['SaleType'].fillna(all_data['SaleType'].mode()[0])
 
 
 # In[37]:
 
 
-#suppression de la même valeur « AllPub » pour tous les enregistrements sauf 2NA et 1 « NoSeWa »
+#suppression de la même valeur « AllPub » pour tous les enregistrements sauf 2NA et 1
 all_data = all_data.drop(['Utilities'], axis=1)
 
 
@@ -477,23 +468,10 @@ print('Forme du all_data : {}'.format(all_data.shape))
 all_data['TotalSF'] = all_data['TotalBsmtSF'] + all_data['1stFlrSF'] + all_data['2ndFlrSF']
 
 
-# In[41]:
-
-
-#Sauvegarder des caractéristiques numériques (skewed_features)
-numeric_features = all_data.dtypes[all_data.dtypes != "object"].index
-
-skewed_features = all_data[numeric_features].apply(lambda x : skew (x.dropna())).sort_values(ascending=False)
-#compute skewness
-print ("\skew dans les caractéristiques numériques : \n")
-skewness = pd.DataFrame({'Skew' :skewed_features})   
-skewness.head(7)     
-
-
 # ### obtenir des valeurs dummies pour les données catégorielles 
 # 
 
-# In[42]:
+# In[41]:
 
 
 df_train.fillna(0, inplace=True)
@@ -506,7 +484,7 @@ train = pd.DataFrame(all_data[:ntrain])
 test = pd.DataFrame(all_data[ntrain:])
 
 
-# In[43]:
+# In[42]:
 
 
 train_set, valid_set = train_test_split(df_train,train_size= 0.7, shuffle=False)
@@ -526,39 +504,22 @@ print()
 print("X_test : {}".format(df_test.shape))
 
 
+# ### MODÉLISATION DES DONNÉES
+
+# #### Nous allons définir ces fonctions : RMSE(Root mean square error)  et fonction actual_vs_pred_plot pour diagramme de dispersion 
+# 
+
+# In[43]:
 
 
-# #### Linear regression Modeling
-# Nous allons implémenter : 
-# 1. Lasso Regression
-# 2. Gradient Boosting Regression 
-
-# In[44]:
-
-
-#validation function
-n_folds = 5
-
-def RMSLE_cv(model):
-    kf = KFold(n_folds, shuffle=True, random_state=42).get_n_splits(df_train.values)
-    rmse= np.sqrt(-cross_val_score(model, df_train.values, y_train, scoring="neg_mean_squared_error",cv = kf))
-    return(rmse)
-
-# calculating cross validation score with scoring set to negative mean absolute error
-def cross_validation(model):
-    
-    scores = np.sqrt(-cross_val_score(model, X_train, y_train, cv = 12, scoring = "neg_mean_squared_error"))
-    mean = np.mean(scores)
-    print("Mean Squared error score: ",mean)
-
-# function to calculate Root mean square error (RMSE)
+#RMSE(Root mean square error)
 def rmse(y_pred, y_train): 
     
-    rmse_ = np.sqrt(metrics.mean_squared_error(y_pred,y_train))
-    print("RMSE: ", rmse_)
+    value = np.sqrt(metrics.mean_squared_error(y_pred,y_train))
+    print("RMSE: ", value.round(2))
 
-# function to plot actual vs predicited label
-def actual_vs_pred_plot(y_train,y_pred):
+# fonction pour diagramme de dispersion
+def diagramme_actuel_vs_predit(y_train,y_pred):
     
     fig = plt.figure(figsize=(12,12))
     fig, ax = plt.subplots()
@@ -571,11 +532,9 @@ def actual_vs_pred_plot(y_train,y_pred):
     plt.show()
 
 
-# ### MODÉLISATION DES DONNÉES
-
 # #### Modèle Regression linéaire
 
-# In[45]:
+# In[44]:
 
 
 reg = LinearRegression()
@@ -587,51 +546,19 @@ y1_pred = reg.predict(X_train)
 #calculer rmse
 rmse(y1_pred,y_train)
 
-#predict value of sale price on the validation set
 y1_pred_v = reg.predict(X_valid)
 
-#caculate root mean square error
-rmse(y1_pred_v, y_valid)
-
-#plot
-actual_vs_pred_plot(y_valid,y1_pred_v)
-
-
-# #### Modèle Ridge
-
-# In[46]:
-
-
-# pour trouver la meilleure valeur des alphas de cette liste on utilise RidgeCV
-alphas_ = [ 7e-4, 5e-4, 3e-4, 1e-4, 1e-3, 5e-2, 1e-2, 0.1, 0.3, 1, 3, 5, 10, 15, 18, 20]
-
-ridge = make_pipeline(MinMaxScaler(), RidgeCV(alphas = alphas_, cv = 10))
-#fit
-model_ridge = ridge.fit(X_train, y_train)
-
-#prédire la valeur du prix de vente sur l'ensemble d'entraînement
-y2_pred = ridge.predict(X_train)
-
-#calculer rmse
-rmse(y2_pred,y_train)
-#predict value of sale price on the valid set
-y2_pred_v = ridge.predict(X_valid)
-
-#calculer rmse
-rmse(y2_pred_v, y_valid)
-
-#plot
-actual_vs_pred_plot(y_train,y2_pred)
+#diagramme de dispersion
+diagramme_actuel_vs_predit(y_valid,y1_pred_v)
 
 
 # #### Modèle KNN
 
-# In[47]:
+# In[45]:
 
-
-from sklearn.neighbors import KNeighborsRegressor
 
 # N = 5 #
+print("=== (N = 5) ===")
 neigh = KNeighborsRegressor(n_neighbors = 5,
                             weights = 'uniform',
                             algorithm = 'auto',
@@ -639,93 +566,100 @@ neigh = KNeighborsRegressor(n_neighbors = 5,
 neigh.fit(X_train,y_train)
 
 #prédire la valeur du prix de vente sur l'ensemble d'entraînement
-y4_pred = neigh.predict(X_train)
+y5_pred = neigh.predict(X_train)
+y5_pred_v = neigh.predict(X_valid)
 
 #calculer rmse
-rmse(y4_pred,y_train)
+rmse(y5_pred,y_train)
+
+
+# In[46]:
+
+
+#Diagramme de dispersion
+diagramme_actuel_vs_predit(y_valid,y5_pred_v)
+
+
+# In[47]:
+
+
+# N = 7 #
+print("=== (N = 7) ===")
+neigh7 = KNeighborsRegressor(n_neighbors = 7,
+                             weights = 'uniform',
+                             leaf_size=25)
+neigh7.fit(X_train,y_train)
+
+#prédire la valeur de la qualité sur l'ensemble d'entraînement
+y7_pred = neigh7.predict(X_train)
+y7_pred_v = neigh7.predict(X_valid)
+
+#calculer rmse
+rmse(y7_pred,y_train)
 
 
 # In[48]:
 
 
-# N = 7 #
-neigh1 = KNeighborsRegressor(n_neighbors = 7,
-                             weights = 'uniform',
-                             leaf_size=25)
-neigh1.fit(X_train,y_train)
-
-#prédire la valeur de la qualité sur l'ensemble d'entraînement
-y_pred = neigh1.predict(X_train)
-
-#calculer rmse
-rmse(y_pred,y_train)
+#Diagramme de dispersion
+diagramme_actuel_vs_predit(y_valid,y7_pred_v)
 
 
 # In[49]:
 
 
 # N = 9 #
-neigh2 = KNeighborsRegressor(n_neighbors = 9,
+print("=== (N = 9) ===")
+neigh9 = KNeighborsRegressor(n_neighbors = 9,
                              weights = 'uniform',
                              leaf_size=25)
-neigh2.fit(X_train,y_train)
+neigh9.fit(X_train,y_train)
 
 #prédire la valeur de la qualité sur l'ensemble d'entraînement
-y_pred = neigh2.predict(X_train)
+y9_pred = neigh7.predict(X_train)
+y9_pred_v = neigh7.predict(X_valid)
 
 #calculer rmse
-rmse(y_pred,y_train)
+rmse(y9_pred,y_train)
 
-#prédire la valeur du prix de vente sur l'ensemble d'entraînement
-y4_pred_v = neigh.predict(X_valid)
-
-#calculer rmse
-rmse(y4_pred_v, y_valid)
-
-
-# Remarque : la RMSE augmente lorsque les valeurs de k(nombre deS voisins) augmentent
 
 # In[50]:
 
 
-actual_vs_pred_plot(y_valid,y4_pred_v)
+#Diagramme de dispersion
+diagramme_actuel_vs_predit(y_valid,y9_pred_v)
 
+
+# Remarque : la RMSE augmente lorsque les valeurs de k(nombre des voisins) augmentent
 
 # #### Modèle  Decision Tree
 
 # In[51]:
 
 
-from sklearn import tree
 # max_depth = 5
+print("=== (max_depth = 7) ===")
 tree_regr1 = tree.DecisionTreeRegressor(max_depth = 7, min_samples_leaf=5,random_state=42)
-
-# max_depth = 9
-tree_regr2 = tree.DecisionTreeRegressor(max_depth = 9,min_samples_leaf=9,random_state=42)
-
 tree_regr11 = tree_regr1.fit(X_train,y_train)
-tree_regr12 = tree_regr2.fit(X_train,y_train)
-
 #prédire la valeur du prix de vente sur l'ensemble d'entraînement
 y1 = tree_regr1.predict(X_train)
-y2 = tree_regr2.predict(X_train)
-
 #calculer rmse
 rmse(y1,y_train)
+
+# max_depth = 9
+print("=== (max_depth = 9) ===")
+tree_regr2 = tree.DecisionTreeRegressor(max_depth = 9,min_samples_leaf=9,random_state=42)
+tree_regr12 = tree_regr2.fit(X_train,y_train)
+#prédire la valeur du prix de vente sur l'ensemble d'entraînement
+y2 = tree_regr2.predict(X_train)
 rmse(y2,y_train)
-
-#prédire la valeur du prix de vente sur l'ensemble de validation
-y5_pred_v = tree_regr2.predict(X_valid)
-
-#caculate root mean square error
-rmse(y5_pred_v, y_valid)
 
 
 # In[52]:
 
 
-#plot
-actual_vs_pred_plot(y_valid,y5_pred_v)
+#Diagramme de dispersion
+diagramme_actuel_vs_predit(y_valid,y5_pred_v)
 
 
 # #### Modèle Random Forest
@@ -733,40 +667,39 @@ actual_vs_pred_plot(y_valid,y5_pred_v)
 # In[53]:
 
 
-# rforest = RandomForestRegressor(n_estimators=200,max_depth=13,random_state=42)
-# param_grid  = {'n_estimators': [100,150,200,250,300,350,400],
-#                'max_depth': [5,7,9,11,13,15,17], 
-#                'min_samples_leaf': [3,5,7,9,11,13,15]}
+warnings.filterwarnings("ignore", message="One or more of the test scores are non-finite")
+param_grid = {
+'n_estimators': [100, 200, 300],
+'max_depth': [10, 20, 30, None],
+'min_samples_split': [2, 5, 10],
+'min_samples_leaf': [1, 2, 4]
+}
 
-# from sklearn.model_selection import GridSearchCV
-# clf = GridSearchCV(rforest, param_grid, cv = 5, n_jobs = -2)
-# clf.fit(X_train,y_train)
+rforest = RandomForestRegressor(n_estimators=100, random_state=42)
 
-# rforest = RandomForestRegressor(n_estimators=5, max_depth=5, min_samples_leaf=3, random_state=42)
+grid_search = GridSearchCV(estimator=rforest,param_grid=param_grid,cv=2,n_jobs=-1,verbose=1,scoring='accuracy')
+grid_search.fit(X_train,y_train)
 
 
 # In[54]:
 
 
-# #fit
-# model_rforest = rforest.fit(X_train, y_train)
-
-# #predict value of sale price on the training set
-# y6_pred = rforest.predict(X_train)
-
-# #caculate root mean square error
-# rmse(y6_pred,y_train)
+#prédire la valeur du prix de vente sur l'ensemble d'entraînement
+y_pred_grid = grid_search.predict(X_train)
+#calculer rmse
+rmse(y_pred_grid,y_train)
 
 
 # In[55]:
 
 
-# actual_vs_pred_plot(y_valid, y6_pred)
+#Diagramme de dispersion
+diagramme_actuel_vs_predit(y_train, y_pred_grid)
 
 
 # ### PRÉDICTION DES DONNÉES DE TEST
 
-# In[61]:
+# In[56]:
 
 
 soumission_echantillon = os.path.join('data', 'soumission_echantillon.csv')
@@ -784,12 +717,14 @@ y_final_pred = reg.predict(X_valid)
 y_final_pred
 
 
-# In[58]:
+# In[60]:
 
 
+#Sauvegarde résultat dans Résultat.csv
 submit = pd.DataFrame()
 submit['Id'] = test_ID[:437]  # on va prendre 437 lignes du test_ID qui correspond au nombre lignes dans y_final_pred
 submit['SalePrice'] = y_final_pred.round(2)
 
-submit.to_csv('Résultat.csv', index=False, sep=',')
+Résultat = os.path.join('data', 'Résultat.csv') 
+submit.to_csv(Résultat, index=False, sep=',')
 
